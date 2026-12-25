@@ -1,0 +1,17 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.log
+venv/
+.env
+
+# React
+node_modules/
+dist/
+
+# Database
+*.sqlite3
+
+# Editor
+.vscode/
