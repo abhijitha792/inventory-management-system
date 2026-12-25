@@ -18,6 +18,7 @@ function App() {
   const [showSupplierForm, setShowSupplierForm] = useState(false)
   const [editingSupplier, setEditingSupplier] = useState(null)
   const [showWarehouseForm, setShowWarehouseForm] = useState(false)
+  const [editingWarehouse, setEditingWarehouse] = useState(null)
   const [showProductForm, setShowProductForm] = useState(false)
   const [editingProduct, setEditingProduct] = useState(null)
   useEffect(() => {
@@ -333,6 +334,96 @@ const handleUpdateProduct = async (event) => {
     alert('Could not add warehouse.')
   }
 }
+
+const handleEditWarehouse = (warehouse) => {
+  setEditingWarehouse(warehouse)
+  setShowWarehouseForm(true)
+}
+
+const handleUpdateWarehouse = async (event) => {
+  event.preventDefault()
+
+  const formData = new FormData(event.target)
+
+  const warehouseData = {
+    name: formData.get('name'),
+    code: formData.get('code'),
+    address: formData.get('address'),
+  }
+
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:8000/api/v1/warehouses/${editingWarehouse.id}/`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`,
+        },
+        body: JSON.stringify(warehouseData),
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      alert(JSON.stringify(data))
+      return
+    }
+
+    setWarehouses((current) =>
+      current.map((warehouse) =>
+        warehouse.id === data.id ? data : warehouse
+      )
+    )
+
+    setEditingWarehouse(null)
+    setShowWarehouseForm(false)
+    alert('Warehouse updated successfully!')
+
+  } catch (error) {
+    console.error(error)
+    alert('Could not update warehouse.')
+  }
+}
+
+const handleDeleteWarehouse = async (warehouseId) => {
+  const confirmDelete = window.confirm(
+    'Are you sure you want to delete this warehouse?'
+  )
+
+  if (!confirmDelete) return
+
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:8000/api/v1/warehouses/${warehouseId}/`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`,
+        },
+      }
+    )
+
+    if (!response.ok) {
+      const data = await response.json()
+      alert(JSON.stringify(data))
+      return
+    }
+
+    setWarehouses((current) =>
+      current.filter((warehouse) => warehouse.id !== warehouseId)
+    )
+
+    alert('Warehouse deleted successfully!')
+
+  } catch (error) {
+    console.error(error)
+    alert('Could not delete warehouse.')
+  }
+}
+
+
 const handleAddSupplier = async (event) => {
   event.preventDefault()
 
@@ -674,39 +765,51 @@ const handleLogout = () => {
       </button>
       <span>{warehouses.length} warehouses</span>
     </div>
-      {showWarehouseForm && (
-  <form onSubmit={handleAddWarehouse} className="product-form">
-
-    <h3>Add New Warehouse</h3>
+      
+  
+{showWarehouseForm && (
+  <form
+    onSubmit={editingWarehouse ? handleUpdateWarehouse : handleAddWarehouse}
+    className="product-form"
+  >
+    <h3>{editingWarehouse ? 'Edit Warehouse' : 'Add New Warehouse'}</h3>
 
     <input
       name="name"
       placeholder="Warehouse Name"
+      defaultValue={editingWarehouse?.name || ''}
       required
     />
 
     <input
       name="code"
-      placeholder="Warehouse Code (e.g. WH003)"
+      placeholder="Warehouse Code"
+      defaultValue={editingWarehouse?.code || ''}
       required
     />
 
     <input
       name="address"
       placeholder="Warehouse Address"
+      defaultValue={editingWarehouse?.address || ''}
     />
 
-    <button type="submit">Save Warehouse</button>
+    <button type="submit">
+      {editingWarehouse ? 'Update Warehouse' : 'Save Warehouse'}
+    </button>
 
     <button
       type="button"
-      onClick={() => setShowWarehouseForm(false)}
+      onClick={() => {
+        setShowWarehouseForm(false)
+        setEditingWarehouse(null)
+      }}
     >
       Cancel
     </button>
-
   </form>
 )}
+
     <table>
       <thead>
         <tr>
@@ -714,25 +817,36 @@ const handleLogout = () => {
           <th>Warehouse Name</th>
           <th>Code</th>
           <th>Address</th>
+          <th>Actions</th>
+
         </tr>
       </thead>
 
-      <tbody>
-        {warehouses.map((warehouse) => (
-          <tr key={warehouse.id}>
-            <td>{warehouse.id}</td>
-            <td>{warehouse.name}</td>
-            <td>{warehouse.code}</td>
-            <td>{warehouse.address || '-'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+  <tbody>
+    {warehouses.map((warehouse) => (
+      <tr key={warehouse.id}>
+        <td>{warehouse.id}</td>
+        <td>{warehouse.name}</td>
+        <td>{warehouse.code}</td>
+        <td>{warehouse.address || '-'}</td>
+        <td>
+          <button onClick={() => handleEditWarehouse(warehouse)}>
+            Edit
+          </button>
 
-    {warehouses.length === 0 && (
-      <p>No warehouses found.</p>
-    )}
-  </section>
+          <button onClick={() => handleDeleteWarehouse(warehouse.id)}>
+            Delete
+          </button>
+        </td>
+      </tr>
+    ))}
+</tbody>
+</table>
+
+  {warehouses.length === 0 && (
+    <p>No warehouses found.</p>
+  )}
+</section>
 
 
 ) : selectedPage === 'Inventory' ? (
